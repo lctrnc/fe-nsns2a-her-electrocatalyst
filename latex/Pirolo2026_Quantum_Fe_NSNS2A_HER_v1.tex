@@ -1,0 +1,454 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[a4paper,margin=23mm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=navy,urlcolor=navy]{hyperref}
+
+\definecolor{navy}{RGB}{27,54,93}
+\definecolor{slate}{RGB}{59,110,140}
+\definecolor{lightgray}{RGB}{245,247,250}
+
+\linespread{1.025}
+\setlength{\parskip}{5.5pt plus 2pt minus 1pt}
+\setlength{\parindent}{0pt}
+\captionsetup{font=small,labelfont={bf,color=navy}}
+
+% Footer-only style (no running header, no watermark)
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyfoot[L]{\footnotesize\color{slate} Andrés Sebastián Pirolo}
+\fancyfoot[C]{\footnotesize\thepage}
+
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \renewcommand{\footrulewidth}{0pt}
+}
+
+\newcommand{\takeaway}[2]{%
+  \vspace{5pt}\noindent\colorbox{lightgray}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
+      \vspace{3pt}\textbf{\color{navy}#1:}\hspace{0.4em}#2\vspace{3pt}%
+    }%
+  }\vspace{5pt}%
+}
+
+\begin{document}
+
+% ==================== DEDICATED TITLE PAGE (PAGE 1) ====================
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{-1.55cm}
+  {\LARGE\bfseries\color{navy}
+    Quantum-Mechanical Repurposing of a Radiopharmaceutical\\[4pt]
+    Dithiadiaza Macrocycle as an Earth-Abundant Iron Hydrogen\\[4pt]
+    Evolution Electrocatalyst: Dual-Functional Ab Initio DFT\\[4pt]
+    and Solvated Tight-Binding Analysis\par}
+  \vspace{12pt}
+  {\large\bfseries Andrés Sebastián Pirolo\par}
+  \vspace{3pt}
+  {\normalsize Independent Researcher, Buenos Aires, Argentina\par}
+  {\small ORCID: \href{https://orcid.org/0009-0004-3899-1222}{0009-0004-3899-1222} \quad|\quad Corresponding Author: \href{mailto:lctrnc1@gmail.com}{lctrnc1@gmail.com}\par}
+  \vspace{8pt}
+  {\small\textbf{Date:} November 28, 2026 \quad|\quad \textbf{Version:} 1.0 \quad|\quad \textbf{Concept DOI:} \href{https://doi.org/10.5281/zenodo.24635752}{10.5281/zenodo.24635752}\par}
+\end{center}
+
+\vspace{6pt}
+\hrule height 0.6pt
+\vspace{8pt}
+
+\begin{center}
+  {\normalsize\bfseries\color{navy} Abstract}
+\end{center}
+\vspace{-4pt}
+Replacing platinum-group metals in electrochemical hydrogen production with earth-abundant molecular catalysts requires coordination scaffolds that balance metal-hydride stability, aqueous redox accessibility, and structural integrity during catalytic turnover. Here we investigate the cross-domain repurposing of a fourteen-membered dithiadiaza macrocycle bearing two pendant carboxymethyl arms, originally synthesized for copper radiopharmaceutical imaging, as a molecular iron electrocatalyst for the hydrogen evolution reaction. Using fully unconstrained solvated semiempirical tight-binding geometry optimizations and vibrational thermochemistry coupled with GPU-accelerated ab initio density functional theory under both pure generalized-gradient and hybrid exchange-correlation functionals in implicit water, we evaluate the spin-state stability, coordination retention, aqueous iron reduction potential, and catalytic hydride formation free energy of this complex relative to its previously characterized copper counterpart, its all-nitrogen cyclam-diacetate analog, and a classical cobaloxime benchmark. Our calculations reveal a striking metal-dependent coordination inversion: whereas copper favors elongated sulfur bonds and tight axial carboxylate coordination, iron stabilizes a low-spin tetradentate equatorial nitrogen-sulfur cavity with outer-sphere carboxylates across both deprotonated and diprotonated ligand states and supports a covalently bound axial iron hydride upon one-electron reduction, while the all-nitrogen analog undergoes spontaneous donor dissociation. Across both density functionals, the aqueous reduction potential falls squarely within the operational window of molecular hydrogen evolution electrocatalysts, while hydride thermodynamics exhibit characteristic exchange-functional sensitivity ranging from near-thermoneutral under pure gradient theory to moderately endergonic under hybrid theory. All structures, scripts, and reproducible workflows are disclosed openly as formal prior art to guide experimental electrochemical validation.
+
+\vspace{8pt}
+\noindent\textbf{\color{navy}Keywords:} hydrogen evolution reaction; earth-abundant electrocatalysis; iron dithiadiaza macrocycle; in silico cross-domain repurposing; density functional theory; GFN2-xTB; computational hydrogen electrode; cobaloxime benchmark; prior art.
+
+\vspace{4pt}
+\noindent\textbf{\color{navy}Subject Classification:} Computational Inorganic Chemistry; Electrocatalysis and Energy Conversion; Coordination Chemistry; Quantum Chemistry (MSC 81V55, 92E10).
+
+\newpage
+
+% ==================== SECTION 1: INTRODUCTION ====================
+\section{Introduction}
+
+Electrochemical hydrogen production from water splitting remains constrained by its reliance on scarce platinum-group metals to drive the cathodic hydrogen evolution reaction (HER) at low overpotential~\cite{Turner2004,Norskov2005}. Discrete molecular electrocatalysts built around earth-abundant first-row transition metals offer an atomically tunable alternative inspired by natural $[\mathrm{FeFe}]$-hydrogenases, which achieve reversible proton reduction at near-zero overpotential by coupling soft sulfur-rich iron coordination with second-sphere proton relays~\cite{Dempsey2009,Helm2011,Lubitz2014}.
+
+Two complementary principles govern the rational design of such molecular catalysts. First, under Pearson's hard--soft acid--base (HSAB) framework~\cite{Pearson1963}, borderline Lewis acids such as $\mathrm{Fe^{2+}}$, $\mathrm{Co^{2+}}$, and $\mathrm{Ni^{2+}}$ pair favorably with borderline-soft thioether or thiolate donors, tuning both spin-state splitting and redox accessibility~\cite{Zhao2020}. Second, pendant basic or acidic arms positioned in the secondary coordination sphere can modulate solvation and, when geometrically accessible, accelerate proton-coupled electron transfer (PCET), as established for DuBois-type nickel electrocatalysts~\cite{Helm2011}.
+
+An unexpected reservoir of water-soluble, synthetically accessible macrocycles originates in nuclear medicine. Shuvaev et al.~\cite{Shuvaev2020} synthesized and thoroughly characterized $N,N'$-bis(carboxymethyl)-1,8-diaza-4,11-dithiacyclotetradecane (denoted $\mathrm{NSNS2A}$) via two-step $N$-alkylation and quantitative hydrolysis of the parent fourteen-membered dithiadiaza ring:
+\[
+  \mathrm{NSNS2A} \equiv \mathrm{C_{14}H_{26}N_2O_4S_2}, \qquad \mathrm{MW} = 350.50\ \mathrm{Da}.
+\]
+Developed as a $^{64}\mathrm{Cu}$ positron emission tomography (PET) chelator, their X-ray, EPR, UV--Vis, and \texttt{D3-B3LYP/def2-TZVP} studies demonstrated that the resulting copper chelate undergoes a protonation-triggered switch in tetragonal distortion and rapid aqueous transchelation:
+\[
+  \mathrm{Cu^{II}(NSNS2A)} \quad \text{with} \quad K_D = 2.1 \times 10^{-6}\ \mathrm{M} \quad (\mathrm{pH}\ 5.0),
+\]
+rendering it inferior to its all-nitrogen cyclam-diacetate analog $\mathrm{TE2A}$ for irreversible \textit{in vivo} radiopharmaceutical chelation~\cite{Shuvaev2020}.
+
+In molecular electrocatalysis, however, the exact electronic softness and coordination compliance that undermine clinical PET inertness can become functional assets. To date, the iron coordination chemistry and HER electrocatalytic thermodynamics of $\mathrm{NSNS2A}$ have not been investigated computationally or experimentally. In this work, adopting the structural--computational reporting paradigm of modern inorganic chemistry~\cite{Shuvaev2020}, we present an open, fully reproducible quantum-mechanical evaluation of $\mathrm{Fe}$--$\mathrm{NSNS2A}$ combining solvated tight-binding optimizations and Hessian thermochemistry (\texttt{GFN2-xTB}/\texttt{ALPB})~\cite{Bannwarth2019,Ehlert2021} with GPU-accelerated \textit{ab initio} DFT under both pure GGA (\texttt{PBE}) and hybrid (\texttt{B3LYP}) functionals (\texttt{def2-SVP}, \texttt{C-PCM})~\cite{Sun2020,Li2025,Wu2024,Weigend2005}.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig0_her_architecture.jpg}
+  \caption{Three-stage quantum-mechanical repurposing workflow for $\mathrm{Fe(II)}$--$\mathrm{NSNS2A}$: (1) cross-domain repurposing of the 14-membered $\mathrm{N_2S_2}$ radiopharmaceutical macrocycle; (2) unconstrained \texttt{GFN2-xTB}/\texttt{ALPB($\mathrm{H_2O}$)} spin-state relaxation and structural contrast against $\mathrm{Fe}$--$\mathrm{TE2A}$; and (3) GPU-accelerated dual-functional \textit{ab initio} DFT (\texttt{PBE} and \texttt{B3LYP}/\texttt{def2-SVP}/\texttt{C-PCM}) evaluation of aqueous redox potentials and axial hydride thermodynamics.}
+  \label{fig:arch}
+\end{figure}
+
+% ==================== SECTION 2: RESULTS AND DISCUSSION (RSC DALTON TRANS. FORMAT) ====================
+\section{Results and Discussion}
+\label{sec:results}
+
+\subsection{Metal-Dependent Coordination Inversion: \texorpdfstring{$\mathrm{Fe(II)}$ vs.\ $\mathrm{Cu(II)}$ in $\mathrm{NSNS2A}$}{Fe(II) vs. Cu(II) in NSNS2A}}
+
+A central structural insight emerges when comparing our unconstrained solvated tight-binding equilibrium geometries of iron(II) complexes directly against the published aqueous density functional geometries of copper(II) complexes reported by Shuvaev et al.~\cite{Shuvaev2020} (Table~\ref{tab:inversion}).
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Metal-dependent coordination inversion in $\mathrm{NSNS2A}$: published \texttt{D3-B3LYP/def2-TZVP} aqueous geometries for $\mathrm{Cu(II)}$~\cite{Shuvaev2020} versus unconstrained \texttt{GFN2-xTB}/\texttt{ALPB($\mathrm{H_2O}$)} geometries for $\mathrm{Fe(II)}$ (this work).}
+  \label{tab:inversion}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Complex} & $\mathbf{M\text{--}N\ (\text{\AA})}$ & $\mathbf{M\text{--}S\ (\text{\AA})}$ & $\mathbf{M\text{--}O_1\ (\text{\AA})}$ & $\mathbf{\mathrm{CN}}$ & \textbf{Coordination Motif} \\
+    \midrule
+    $\mathrm{Cu^{II}(NSNS2A)}$ (deprot.)~\cite{Shuvaev2020} & $2.066$ & $2.746$ & $1.997$ & $6$ & Hexadentate $[\mathrm{N_2O_2S_2}]$ (elongated $\mathrm{Cu\text{--}S}$) \\
+    $[\mathrm{Cu^{II}(H_2NSNS2A)}]^{2+}$ (prot.)~\cite{Shuvaev2020} & $2.141$ & $2.366$ & $2.462$ & $6$ & Tetragonal switch (weakened $\mathrm{Cu\text{--}O}$) \\
+    \midrule
+    $[\mathrm{Fe^{II}(NSNS2A)}]^0$ (deprot., $S=0$) & $\mathbf{2.00}$ & $\mathbf{2.23}$ & $\mathbf{4.63}$ & $\mathbf{4}$ & Tetradentate $[\mathrm{N_2S_2}]$, open axial site \\
+    $[\mathrm{Fe^{II}(H_2NSNS2A)}]^{2+}$ (prot., $S=0$) & $\mathbf{1.91}$ & $\mathbf{2.26}$ & $\mathbf{4.72}$ & $\mathbf{4}$ & Tetradentate $[\mathrm{N_2S_2}]$, outer-sphere $-\mathrm{COOH}$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+On copper(II), deprotonated $\mathrm{NSNS2A}$ adopts a distorted hexadentate geometry in which the hard carboxylate oxygens bind tightly while the thioether sulfur bonds elongate strongly~\cite{Shuvaev2020}:
+\[
+  \mathrm{Cu^{II}(NSNS2A)}: \quad d(\mathrm{Cu\text{--}O}) = 1.997\ \text{\AA}, \qquad d(\mathrm{Cu\text{--}S}) = 2.746\ \text{\AA}, \qquad \mathrm{CN} = 6.
+\]
+Only upon carboxylate protonation does copper flip its primary coordination plane toward the sulfur donors~\cite{Shuvaev2020}. On low-spin iron(II), the coordination preference inverts completely: the borderline-soft thioether donors contract strongly while both pendant carboxylate arms remain in the outer coordination sphere:
+\[
+  \begin{aligned}[\mathrm{Fe^{II}(NSNS2A)}]^0\ (S=0): &\quad d(\mathrm{Fe\text{--}N}) = 2.00\ \text{\AA}, \quad d(\mathrm{Fe\text{--}S}) = 2.23\ \text{\AA},\\ &\quad d(\mathrm{Fe\text{--}O_1}) = 4.63\ \text{\AA}, \quad \mathrm{CN} = 4.\end{aligned}
+\]
+Diprotonation of the pendant arms leaves this equatorial tetradentate cavity intact, preserving an unobstructed axial site for catalytic hydride binding across acidic-to-neutral pH:
+\[
+  \begin{aligned}[\mathrm{Fe^{II}(H_2NSNS2A)}]^{2+}\ (S=0): &\quad d(\mathrm{Fe\text{--}N}) = 1.91\ \text{\AA}, \quad d(\mathrm{Fe\text{--}S}) = 2.26\ \text{\AA},\\ &\quad d(\mathrm{Fe\text{--}O_1}) = 4.72\ \text{\AA}, \quad \mathrm{CN} = 4.\end{aligned}
+\]
+
+\subsection{Spin-State Landscape and Structural Contrast Against \texorpdfstring{$\mathrm{Fe(II)}$--$\mathrm{TE2A}$}{Fe(II)-TE2A}}
+
+Table~\ref{tab:xtb} reports the complete set of converged solvated tight-binding geometries, coordination numbers, and Gibbs free energies across spin, protonation, and redox states. For the neutral iron(II) precursor, the closed-shell singlet is the unambiguous tight-binding ground state (Figure~\ref{fig:spin}a), separated cleanly from the triplet and quintet spin manifolds:
+\[
+  G_{\mathrm{xTB}}(S=0) = -73.75156\ \mathrm{Ha}, \qquad \Delta G_{\mathrm{spin}}(S=1) = +0.485\ \mathrm{eV}, \qquad \Delta G_{\mathrm{spin}}(S=2) = +1.728\ \mathrm{eV}.
+\]
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Converged \texttt{GFN2-xTB}/\texttt{ALPB($\mathrm{H_2O}$)} geometries, coordination numbers (cutoff $2.50\ \text{\AA}$), and solvated free energies across redox, spin, and protonation states.}
+  \label{tab:xtb}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    \textbf{Species} & \textbf{Chrg} & $\mathbf{2S}$ & $\mathbf{G_{\mathrm{xTB}}\ (\mathrm{Ha})}$ & $\mathbf{\mathrm{Fe\text{--}N}\ (\text{\AA})}$ & $\mathbf{\mathrm{Fe\text{--}S}\ (\text{\AA})}$ & $\mathbf{\mathrm{Fe\text{--}O_1}\ (\text{\AA})}$ & $\mathbf{\mathrm{CN}}$ & $\mathbf{\mathrm{Fe\text{--}H}\ (\text{\AA})}$ \\
+    \midrule
+    $[\mathrm{Fe^{II}(NSNS2A)}]^0$ (Ground) & $0$ & $0$ & $-73.75156$ & $2.00$ & $2.23$ & $4.63$ & $\mathbf{4}$ & --- \\
+    $[\mathrm{Fe^{II}(NSNS2A)}]^0$ (Triplet) & $0$ & $2$ & $-73.73374$ & $2.08$ & $2.37$ & $4.97$ & $4$ & --- \\
+    $[\mathrm{Fe^{II}(NSNS2A)}]^0$ (Quintet) & $0$ & $4$ & $-73.68805$ & $2.32$ & $2.52$ & $5.02$ & $3$ & --- \\
+    $[\mathrm{Fe^{II}(H_2NSNS2A)}]^{2+}$ (Diprotonated) & $+2$ & $0$ & $-74.11846$ & $1.91$ & $2.26$ & $4.72$ & $\mathbf{4}$ & --- \\
+    $[\mathrm{Fe^{I}(NSNS2A)}]^-$ (Reduced) & $-1$ & $1$ & $-74.04523$ & $2.01$ & $2.53$ & $4.87$ & $2$ & --- \\
+    $[\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-$ (Singlet Hydride) & $-1$ & $0$ & $-74.56300$ & $2.06$ & $2.23$ & $4.98$ & $\mathbf{4}$ & $\mathbf{1.423}$ \\
+    $[\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-$ (Triplet Hydride) & $-1$ & $2$ & $-74.53200$ & $2.07$ & $2.55$ & $4.85$ & $2$ & $1.529$ \\
+    \midrule
+    $[\mathrm{Fe^{II}(TE2A)}]^0$ (Control, Triplet) & $0$ & $2$ & $-74.05459$ & $2.03$ & --- & $4.29$ & $\mathbf{3}$ & --- \\
+    $[\mathrm{Fe^{II}(TE2A)}]^0$ (Control, Quintet) & $0$ & $4$ & $-74.02401$ & $2.31$ & --- & $4.67$ & $3$ & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+In sharp contrast, the all-nitrogen cyclam-diacetate analog fails to converge in the low-spin singlet and relaxes in both higher spin multiplicities to a distorted three-coordinate geometry in which one macrocyclic nitrogen donor detaches beyond the coordination cutoff:
+\[
+  [\mathrm{Fe^{II}(TE2A)}]^0\ (S=1): \quad G_{\mathrm{xTB}} = -74.05459\ \mathrm{Ha}, \qquad \mathrm{CN} = 3.
+\]
+Substituting two hard amine donors with two borderline-soft thioether sulfurs is therefore structurally decisive for retaining an intact four-coordinate iron cavity in aqueous solution.
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig1_spin_and_coordination.pdf}
+  \caption{Solvated \texttt{GFN2-xTB}/\texttt{ALPB($\mathrm{H_2O}$)} structural and spin-state analysis. (a) Relative free energy of $[\mathrm{Fe^{II}(NSNS2A)}]^0$ across singlet, triplet, and quintet multiplicities. (b) Metal--ligand bond length evolution across deprotonated $\mathrm{Fe(II)}$, diprotonated $\mathrm{Fe(II)}$, reduced $\mathrm{Fe(I)}^-$, and axial hydride $\mathrm{Fe(II)\text{--}H}^-$ states.}
+  \label{fig:spin}
+\end{figure}
+
+\subsection{Reversible \texorpdfstring{$\mathrm{Fe\text{--}S}$}{Fe-S} Softening and Covalent Axial Hydride Formation}
+
+One-electron reduction of the iron(II) precursor to the reduced iron(I) doublet anion selectively elongates both thioether bonds while the equatorial nitrogen donors remain tightly anchored (Figure~\ref{fig:spin}b):
+\[
+  [\mathrm{Fe^{II}(NSNS2A)}]^0 \xrightarrow{+\mathrm{e}^-} [\mathrm{Fe^{I}(NSNS2A)}]^-, \qquad d(\mathrm{Fe\text{--}S}): 2.23\ \text{\AA} \longrightarrow 2.53\ \text{\AA}, \qquad d(\mathrm{Fe\text{--}N}) = 2.01\ \text{\AA}.
+\]
+This reversible softening of the sulfur donors buffers the additional metal electron density without macrocycle expulsion. Upon axial hydride binding to form the closed-shell singlet hydride (Equation~\eqref{eq:rxn}), the thioether bonds contract back to their initial length and establish a covalent axial iron--hydride bond:
+\[
+  [\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-\ (S=0): \quad d(\mathrm{Fe\text{--}H}) = 1.423\ \text{\AA}, \qquad d(\mathrm{Fe\text{--}S}) = 2.23\ \text{\AA}, \qquad \mathrm{CN} = 4,
+\]
+whereas the excited triplet hydride lies $0.84\ \mathrm{eV}$ higher in free energy with an elongated metal--hydride distance of $1.529\ \text{\AA}$.
+
+\subsection{Dual-Functional Ab Initio DFT Redox Potentials and HER Thermodynamics}
+
+Table~\ref{tab:dft} summarizes the fully converged \textit{ab initio} DFT energetics in implicit water across both pure generalized-gradient (\texttt{PBE}) and hybrid (\texttt{B3LYP}) functionals, benchmarked against cobaloxime at identical \texttt{PBE} theory. Two exploratory open-shell single-point states (the neutral iron(II) quintet and neutral iron(III)--hydride doublet) did not reach SCF convergence within the fixed iteration budget and are excluded from all thermodynamic claims.
+
+\begin{table}[!htbp]
+  \centering
+  \caption{Fully converged (\texttt{Conv = True}) \texttt{GPU4PySCF} \textit{ab initio} DFT energies (\texttt{def2-SVP}/\texttt{C-PCM} water), aqueous reduction potentials $E^\circ(\mathrm{Fe^{II}/Fe^{I}})$ vs.\ SHE, and CHE hydride free energies $\Delta G_{\mathrm{H}^*}$ at $U = 0\ \mathrm{V}$ vs.\ RHE.}
+  \label{tab:dft}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{@{}llccccc@{}}
+    \toprule
+    \textbf{Functional} & \textbf{Species / Reaction} & \textbf{Chrg / $\mathbf{2S}$} & $\mathbf{E_{\mathrm{DFT}}\ (\mathrm{Ha})}$ & $\mathbf{E^\circ\ (\mathrm{V\ vs.\ SHE})}$ & $\mathbf{\Delta E_{\mathrm{H}^*}\ (\mathrm{eV})}$ & $\mathbf{\Delta G_{\mathrm{H}^*}\ (\mathrm{eV})}$ \\
+    \midrule
+    \texttt{PBE} & $\mathrm{H_2}$ reference & $0 / 0$ & $-1.160544$ & --- & --- & --- \\
+    \texttt{PBE} & $[\mathrm{Fe^{II}(NSNS2A)}]^0$ & $0 / 0$ & $-3015.631857$ & --- & --- & --- \\
+    \texttt{PBE} & $[\mathrm{Fe^{I}(NSNS2A)}]^-$ & $-1 / 1$ & $-3015.742888$ & $\mathbf{-1.259}$ & --- & --- \\
+    \texttt{PBE} & $[\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-$ & $-1 / 0$ & $-3016.330405$ & --- & $-0.197$ & $\mathbf{+0.043}$ \\
+    \midrule
+    \texttt{B3LYP} & $\mathrm{H_2}$ reference & $0 / 0$ & $-1.173908$ & --- & --- & --- \\
+    \texttt{B3LYP} & $[\mathrm{Fe^{II}(NSNS2A)}]^0$ & $0 / 0$ & $-3017.388987$ & --- & --- & --- \\
+    \texttt{B3LYP} & $[\mathrm{Fe^{I}(NSNS2A)}]^-$ & $-1 / 1$ & $-3017.512107$ & $\mathbf{-0.930}$ & --- & --- \\
+    \texttt{B3LYP} & $[\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-$ & $-1 / 0$ & $-3018.084031$ & --- & $+0.409$ & $\mathbf{+0.649}$ \\
+    \midrule
+    \texttt{PBE} & $[\mathrm{Co^{II}(dmgH)_2}]^0$ (Control) & $0 / 1$ & $-2213.839860$ & --- & --- & --- \\
+    \texttt{PBE} & $[\mathrm{Co(dmgH)_2\text{--}H}]^0$ (Control) & $0 / 0$ & $-2214.405162$ & --- & $+0.407$ & $+0.647$ \\
+    \texttt{PBE} & $[\mathrm{Fe^{II}(TE2A)}]^0$ (Control, $\mathrm{CN}=3$) & $0 / 2$ & $-2330.350568$ & --- & --- & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Both functionals place the aqueous one-electron reduction potential directly within the experimental operating regime of molecular first-row HER electrocatalysts (Figure~\ref{fig:dft}b):
+\[
+  E^\circ_{\mathrm{PBE}}(\mathrm{Fe^{II}/Fe^{I}}) = -1.259\ \mathrm{V\ vs.\ SHE}, \qquad E^\circ_{\mathrm{B3LYP}}(\mathrm{Fe^{II}/Fe^{I}}) = -0.930\ \mathrm{V\ vs.\ SHE}.
+\]
+For the hydride-formation step at zero applied overpotential, pure generalized-gradient theory places the iron complex within $43\ \mathrm{meV}$ of the ideal Sabatier apex, substantially closer to thermoneutrality than the cobaloxime control evaluated at the exact same level (Figure~\ref{fig:dft}a):
+\[
+  \Delta G_{\mathrm{H}^*}^{\mathrm{PBE}}(\mathrm{Fe\text{--}NSNS2A}) = +0.043\ \mathrm{eV} \qquad \text{vs.} \qquad \Delta G_{\mathrm{H}^*}^{\mathrm{PBE}}(\mathrm{Cobaloxime}) = +0.647\ \mathrm{eV}.
+\]
+Introducing exact Hartree--Fock exchange in hybrid \texttt{B3LYP} shifts the hydride free energy endergonic by $+0.606\ \mathrm{eV}$:
+\[
+  \Delta E_{\mathrm{H}^*}^{\mathrm{B3LYP}} = +0.409\ \mathrm{eV}, \qquad \Delta G_{\mathrm{H}^*}^{\mathrm{B3LYP}}(0\ \mathrm{V}) = +0.649\ \mathrm{eV}.
+\]
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{fig2_dft_volcano_and_redox.pdf}
+  \caption{Dual-functional \textit{ab initio} DFT electrochemical benchmarking in \texttt{C-PCM} water (\texttt{def2-SVP}). (a) Hydride formation free energy $\Delta G_{\mathrm{H}^*}$ at $U = 0\ \mathrm{V}$ vs.\ RHE for $\mathrm{Fe}$--$\mathrm{NSNS2A}$ under \texttt{PBE} and \texttt{B3LYP} compared with the cobaloxime control. (b) Aqueous reduction potential $E^\circ(\mathrm{Fe^{II}/Fe^{I}})$ vs.\ SHE under both functionals.}
+  \label{fig:dft}
+\end{figure}
+
+Crucially, Figure~\ref{fig:che} demonstrates that both functional predictions are electrochemically self-consistent. Even under the conservative hybrid \texttt{B3LYP} bound, applying a moderate cathodic potential renders the hydride intermediate thermoneutral and drives hydrogen release strongly downhill, well positive of the reduction wave required to generate the active iron(I) species:
+\[
+  \Delta G_{\mathrm{H}^*}^{\mathrm{B3LYP}}(U = -0.65\ \mathrm{V\ vs.\ RHE}) = -0.001\ \mathrm{eV}, \qquad \Delta G_{\mathrm{H_2}}^{\mathrm{B3LYP}}(U = -0.65\ \mathrm{V}) = -1.30\ \mathrm{eV}.
+\]
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{fig3_che_energy_profile.pdf}
+  \caption{Computational Hydrogen Electrode (CHE) free-energy diagram for $[\mathrm{Fe^{I}(NSNS2A)}]^- + \mathrm{H}^+ + \mathrm{e}^- \to [\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^- \to [\mathrm{Fe^{I}(NSNS2A)}]^- + \tfrac{1}{2}\mathrm{H_2}$ in water under \texttt{PBE} and \texttt{B3LYP}.}
+  \label{fig:che}
+\end{figure}
+
+\takeaway{Dual-Functional Synthesis}{Pure GGA (\texttt{PBE}) and hybrid DFT (\texttt{B3LYP}) bracket the hydride free energy between $+0.043\ \mathrm{eV}$ and $+0.649\ \mathrm{eV}$ and bracket the reduction potential between $-1.259\ \mathrm{V}$ and $-0.930\ \mathrm{V}$ vs.\ SHE, indicating that hydride formation and hydrogen evolution are thermodynamically accessible once the iron(II/I) reduction wave is reached.}
+
+\subsection{Outer-Sphere Carboxylate Geometry and Experimental Falsification Criteria}
+
+Our unconstrained optimizations also expose an essential mechanistic boundary condition. In the extended \textit{trans}-outward conformation, both pendant carboxylate arms remain firmly in the outer coordination sphere across all redox states:
+\[
+  d(\mathrm{Fe\text{--}O_1}) = 4.63\text{--}4.98\ \text{\AA}, \qquad d(\mathrm{Fe\text{--}H}\cdots\mathrm{HOOC}) = 5.49\ \text{\AA}.
+\]
+Accordingly, direct intramolecular proton transfer from a protonated carboxymethyl arm to the axial iron hydride requires either conformational folding into a \textit{syn} orientation above the equatorial plane or an explicit water-bridge relay mediated by solvent molecules.
+
+Because $\mathrm{NSNS2A}$ is already synthetically accessible in two mild steps from commercial precursors~\cite{Shuvaev2020}, three concrete experimental tests can rapidly falsify or confirm these predictions: (i) anaerobic complexation of the dihydrochloride ligand salt with iron(II) sulfate or tetrafluoroborate coupled with Evans-method NMR and M\"ossbauer spectroscopy to verify the spin ground state; (ii) cyclic voltammetry across acidic-to-neutral buffer scanning between $-0.5\ \mathrm{V}$ and $-1.5\ \mathrm{V}$ vs.\ SHE to locate the iron(II/I) couple and measure catalytic current enhancement upon acid addition; and (iii) rinse tests, mercury-drop poisoning controls, and a side-by-side iron--$\mathrm{TE2A}$ control to verify homogeneous molecular catalysis.
+
+% ==================== SECTION 3: CONCLUSIONS ====================
+\section{Conclusions}
+\label{sec:conclusion}
+
+We have reported an open, reproducible quantum-mechanical study repurposing the radiopharmaceutical dithiadiaza macrocycle $\mathrm{NSNS2A}$ as an earth-abundant iron electrocatalyst for the hydrogen evolution reaction. Solvated tight-binding optimizations uncover a clean metal-dependent coordination inversion relative to published copper complexes: iron(II) stabilizes a low-spin tetradentate core with outer-sphere carboxylates across both deprotonated and diprotonated states, whereas the all-nitrogen cyclam-diacetate analog loses a coordinating donor.
+
+The verified redox and axial hydride catalytic sequence proceeds through reversible thioether bond softening and covalent iron--hydride formation:
+\[
+  [\mathrm{Fe^{II}(NSNS2A)}]^0 \xrightarrow{+\mathrm{e}^-} [\mathrm{Fe^{I}(NSNS2A)}]^- \xrightarrow{+\mathrm{H}^+ + \mathrm{e}^-} [\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^- \quad (\mathrm{Fe\text{--}H} = 1.423\ \text{\AA}).
+\]
+Dual-functional GPU-accelerated \textit{ab initio} DFT (\texttt{def2-SVP}/\texttt{C-PCM} water) brackets the aqueous reduction potential and hydride free energy across pure generalized-gradient and hybrid exchange-correlation functionals:
+\[
+  E^\circ(\mathrm{Fe^{II}/Fe^{I}}) \in [-1.259,\ -0.930]\ \mathrm{V\ vs.\ SHE}, \qquad \Delta G_{\mathrm{H}^*}(0\ \mathrm{V}) \in [+0.043,\ +0.649]\ \mathrm{eV}.
+\]
+Future theoretical work should evaluate triple-zeta \texttt{D3BJ-B3LYP/def2-TZVP} geometries, \textit{syn}-folded conformers, and explicit micro-solvated water-bridge transition states alongside experimental cyclic voltammetry.
+
+% ==================== SECTION 4: COMPUTATIONAL DETAILS (RSC DALTON TRANS. FORMAT) ====================
+\section{Computational Details}
+\label{sec:methods}
+
+\subsection{Ligand Preparation and Conformer Selection}
+
+Initial three-dimensional macrocycle conformers were generated in \texttt{RDKit} (\texttt{ETKDGv3}, 40 conformers per ligand, \texttt{MMFF94} pre-optimization) from canonical SMILES:
+\begin{itemize}
+  \item $\mathrm{NSNS2A}^{2-}$: {\footnotesize\texttt{[O-]C(=O)CN1CCSCCCN(CCSCCC1)CC(=O)[O-]}}
+  \item $\mathrm{H_2NSNS2A}$: {\footnotesize\texttt{OC(=O)CN1CCSCCCN(CCSCCC1)CC(=O)O}}
+  \item $\mathrm{TE2A}^{2-}$: {\footnotesize\texttt{[O-]C(=O)CN1CCNCCCN(CCNCCC1)CC(=O)[O-]}}
+  \item Cobaloxime $[\mathrm{Co^{II}(dmgH)_2}]^0$: two equatorial {\footnotesize\texttt{CC(=NO)C(=N[O-])C}} ligands around $\mathrm{Co^{2+}}$~\cite{Dempsey2009}.
+\end{itemize}
+The conformer minimizing ring-donor deviation from a planar $2.10\ \text{\AA}$ cavity was centered on the metal ion. Diprotonated $[\mathrm{Fe^{II}(H_2NSNS2A)}]^{2+}$ was constructed by protonating the converged deprotonated core directly, and axial hydrides were initialized at $1.58\ \text{\AA}$ along the least hindered equatorial normal.
+
+\subsection{Solvated Tight-Binding Optimization (\texorpdfstring{\texttt{GFN2-xTB}}{GFN2-xTB})}
+
+Unconstrained geometry optimizations and numerical Hessians (\texttt{--opt normal}, \texttt{--hess}) were performed with \texttt{GFN2-xTB} (v6.7.1)~\cite{Bannwarth2019} using the \texttt{ALPB} implicit water model~\cite{Ehlert2021}, electronic Fermi smearing ($T_{\mathrm{el}} = 1000$--$1500\ \mathrm{K}$), and damped Broyden mixing ($\beta = 0.05$, maximum 1000 SCC iterations). Relative spin-state free energies were evaluated as
+
+\begin{equation}
+  \Delta G_{\mathrm{spin}}(S) = G_{\mathrm{xTB}}(S) - G_{\mathrm{xTB}}(S_{\mathrm{ground}}),
+  \label{eq:spin}
+\end{equation}
+
+for $S \in \{0, 1, 2\}$.
+
+\subsection{GPU-Accelerated Ab Initio DFT (\texorpdfstring{\texttt{GPU4PySCF}}{GPU4PySCF}) and Thermodynamic Equations}
+
+Single-point \textit{ab initio} DFT energies on the \texttt{GFN2-xTB} geometries were computed with \texttt{GPU4PySCF}~\cite{Li2025,Wu2024} atop \texttt{PySCF}~\cite{Sun2020} on an NVIDIA Tesla T4 GPU using the Ahlrichs \texttt{def2-SVP} basis set~\cite{Weigend2005}, density fitting (\texttt{def2-universal-jfit} for \texttt{PBE}; \texttt{def2-universal-jkfit} for \texttt{B3LYP}), and \texttt{C-PCM} water solvation ($\varepsilon = 78.3553$). Closed-shell states used \texttt{RKS} and open-shell states used \texttt{UKS} with level shifting ($0.20$--$0.25\ \mathrm{Ha}$) and convergence threshold $10^{-5}\ \mathrm{Ha}$.
+
+Aqueous reduction potentials vs.\ SHE were computed from solvated DFT energies as
+
+\begin{equation}
+  E^\circ(\mathrm{Fe^{II}/Fe^{I}}\ \text{vs.\ SHE}) = \frac{E_{\mathrm{DFT}}\!\left([\mathrm{Fe^{II}(NSNS2A)}]^0\right) - E_{\mathrm{DFT}}\!\left([\mathrm{Fe^{I}(NSNS2A)}]^-\right)}{e} - E_{\mathrm{abs}}(\mathrm{SHE}),
+  \label{eq:redox}
+\end{equation}
+
+with $E_{\mathrm{abs}}(\mathrm{SHE}) = 4.28\ \mathrm{V}$. Under the Computational Hydrogen Electrode (CHE)~\cite{Norskov2005}, the active catalytic hydride step
+
+\begin{equation}
+  [\mathrm{Fe^{I}(NSNS2A)}]^- + \mathrm{H}^+ + \mathrm{e}^- \longrightarrow [\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-
+  \label{eq:rxn}
+\end{equation}
+
+yields electronic binding energy
+
+\begin{equation}
+  \Delta E_{\mathrm{H}^*} = E_{\mathrm{DFT}}\!\left([\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-\right) - E_{\mathrm{DFT}}\!\left([\mathrm{Fe^{I}(NSNS2A)}]^-\right) - \frac{1}{2} E_{\mathrm{DFT}}(\mathrm{H}_2),
+  \label{eq:de}
+\end{equation}
+
+and potential-dependent Gibbs free energy
+
+\begin{equation}
+  \Delta G_{\mathrm{H}^*}(U) = \Delta E_{\mathrm{H}^*} + \Delta \mathrm{ZPE} - T\Delta S + eU,
+  \label{eq:dg}
+\end{equation}
+
+where $\Delta\mathrm{ZPE} - T\Delta S = +0.24\ \mathrm{eV}$~\cite{Norskov2005}. 
+\subsection{Algorithmic Workflow and Software Implementation}
+
+To ensure full methodological transparency and independent replication without proprietary components, Algorithm~1 summarizes the exact five-stage computational pipeline executed in the accompanying repository notebooks.
+
+\vspace{6pt}
+\noindent\fcolorbox{navy}{lightgray}{%
+  \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{%
+    \vspace{4pt}
+    \textbf{\color{navy}Algorithm 1: Composite Solvated \texttt{GFN2-xTB} // \texttt{GPU4PySCF} HER Electrocatalyst Pipeline}\\[3pt]
+    \hrule height 0.4pt
+    \vspace{4pt}
+    \small
+    \textbf{Input:} Canonical ligand SMILES, metal center $M \in \{\mathrm{Fe}, \mathrm{Co}\}$, net charge $q$, spin multiplicities $2S$.\\
+    \textbf{Output:} Converged aqueous geometries, coordination metrics, $E^\circ(\mathrm{M^{II}/M^{I}})$, and $\Delta G_{\mathrm{H}^*}(U)$.
+    \begin{enumerate}
+      \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+      \item \textbf{Pre-organized Conformer Selection (\texttt{RDKit}):} Generate $40$ conformers via \texttt{ETKDGv3} (\texttt{seed=42}) and \texttt{MMFF94}; select the conformer minimizing ring-donor RMSD to a planar $2.10\ \text{\AA}$ equatorial cavity and place $M$ at the four-donor centroid.
+      \item \textbf{Unconstrained Solvated Optimization (\texttt{GFN2-xTB} v6.7.1):} Relax bare complex in \texttt{ALPB($\mathrm{H_2O}$)} across $2S \in \{0, 2, 4\}$ using damped SCC ($T_{\mathrm{el}} = 1000$--$1500\ \mathrm{K}$, Broyden $\beta = 0.05$, max $1000$ cycles), followed by numerical Hessian thermochemistry (\texttt{--hess}) to identify $S_{\mathrm{ground}}$ and $\mathrm{CN}$ (cutoff $2.50\ \text{\AA}$).
+      \item \textbf{Redox \& Protonation Branching:} Construct $[\mathrm{Fe^{II}(H_2NSNS2A)}]^{2+}$ by direct carboxylate protonation of the converged core; optimize reduced $[\mathrm{Fe^{I}(NSNS2A)}]^-$ ($q=-1, 2S=1$).
+      \item \textbf{Axial Hydride Initialization via Equatorial SVD:} Compute the unit normal $\hat{\mathbf{n}}$ of the four equatorial donors via singular value decomposition (SVD), place axial $\mathrm{H}$ at $1.58\ \text{\AA}$ along the least sterically hindered normal side, and optimize $[\mathrm{Fe^{II}\text{--}H(NSNS2A)}]^-$ ($q=-1, 2S \in \{0, 2\}$) in \texttt{ALPB($\mathrm{H_2O}$)}.
+      \item \textbf{Dual-Functional GPU Ab Initio DFT (\texttt{GPU4PySCF}):} On all converged geometries (plus $\mathrm{H_2}$ and cobaloxime controls), evaluate \texttt{PBE}/\texttt{def2-SVP} (\texttt{jfit}) and \texttt{B3LYP}/\texttt{def2-SVP} (\texttt{jkfit}) with \texttt{C-PCM} water ($\varepsilon = 78.3553$). Discard any \texttt{Conv = False} state and compute $E^\circ$ and $\Delta G_{\mathrm{H}^*}(U)$ via Eqs.~\eqref{eq:redox}--\eqref{eq:dg}.
+    \end{enumerate}
+    \vspace{2pt}
+  }%
+}
+\vspace{6pt}
+
+\subsection{Data Sources, Code, and Reproducibility Availability}
+
+All molecular definitions and reference benchmarks derive from openly published primary sources: the $\mathrm{NSNS2A}$ dithiadiaza ligand synthesis, protonation constants, and reference copper crystallographic/DFT geometries are taken from Shuvaev et al.~\cite{Shuvaev2020} (CCDC depositions 2003358, 2003359, and 2003361); the cobaloxime HER reference follows Dempsey et al.~\cite{Dempsey2009}; and all quantum-mechanical parameters use standard unmodified releases of \texttt{RDKit}, \texttt{GFN2-xTB} v6.7.1~\cite{Bannwarth2019,Ehlert2021}, \texttt{PySCF}~\cite{Sun2020}, and \texttt{GPU4PySCF}~\cite{Li2025,Wu2024} with Ahlrichs \texttt{def2-SVP} basis sets~\cite{Weigend2005}.
+
+Every calculation, table, and figure in this manuscript is fully reproducible from the archival package deposited at Zenodo (\href{https://doi.org/10.5281/zenodo.24635752}{doi:10.5281/zenodo.24635752}), which contains:
+\begin{itemize}
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item \texttt{notebooks/HER\_Fe\_NSNS2A\_Quantum\_Audit\_Colab.ipynb}: Complete CPU notebook installing \texttt{GFN2-xTB} v6.7.1, building all 3D complexes, and running solvated optimizations and Hessians.
+  \item \texttt{notebooks/HER\_Fe\_NSNS2A\_GPU4PySCF\_DFT\_Colab.ipynb}: Complete NVIDIA CUDA GPU notebook executing the dual-functional \texttt{PBE} and \texttt{B3LYP}/\texttt{def2-SVP}/\texttt{C-PCM} \textit{ab initio} DFT verification.
+  \item \texttt{data/her\_quantum\_results\_v1.csv}: Complete machine-readable table of converged energies, bond lengths, coordination numbers, redox potentials, and $\Delta G_{\mathrm{H}^*}$ values.
+  \item \texttt{latex/}: Full \LaTeX{} manuscript source and publication-grade vector figures.
+\end{itemize}
+
+
+% ==================== REFERENCES ====================
+\begin{thebibliography}{99}
+
+\bibitem{Turner2004}
+J.~A. Turner, ``Sustainable hydrogen production,'' \textit{Science}, 2004, \textbf{305}, 972--974. \href{https://doi.org/10.1126/science.1103197}{doi:10.1126/science.1103197}.
+
+\bibitem{Norskov2005}
+J.~K. N\o{}rskov, T.~Bligaard, A.~Logadottir, J.~R. Kitchin, J.~G. Chen, S.~Pandelov, and U.~Stimming, ``Trends in the exchange current for hydrogen evolution,'' \textit{J. Electrochem. Soc.}, 2005, \textbf{152}, J23--J26. \href{https://doi.org/10.1149/1.1856988}{doi:10.1149/1.1856988}.
+
+\bibitem{Dempsey2009}
+J.~L. Dempsey, B.~S. Brunschwig, J.~R. Winkler, and H.~B. Gray, ``Hydrogen evolution catalyzed by cobaloximes,'' \textit{Acc. Chem. Res.}, 2009, \textbf{42}, 1995--2004. \href{https://doi.org/10.1021/ar900253e}{doi:10.1021/ar900253e}.
+
+\bibitem{Helm2011}
+M.~L. Helm, M.~P. Stewart, R.~M. Bullock, M.~R. DuBois, and D.~L. DuBois, ``A synthetic nickel electrocatalyst with a turnover frequency above $100{,}000\ \mathrm{s}^{-1}$ for $\mathrm{H_2}$ production,'' \textit{Science}, 2011, \textbf{333}, 863--866. \href{https://doi.org/10.1126/science.1205864}{doi:10.1126/science.1205864}.
+
+\bibitem{Lubitz2014}
+W.~Lubitz, H.~Ogata, O.~R\"udiger, and E.~Reijerse, ``Hydrogenases,'' \textit{Chem. Rev.}, 2014, \textbf{114}, 4081--4148. \href{https://doi.org/10.1021/cr4005814}{doi:10.1021/cr4005814}.
+
+\bibitem{Pearson1963}
+R.~G. Pearson, ``Hard and soft acids and bases,'' \textit{J. Am. Chem. Soc.}, 1963, \textbf{85}, 3533--3539. \href{https://doi.org/10.1021/ja00905a001}{doi:10.1021/ja00905a001}.
+
+\bibitem{Shuvaev2020}
+S.~Shuvaev, E.~A. Suturina, N.~J. Rotile, A.~Astashkin, C.~J. Ziegler, A.~W. Ross, T.~L. Walker, P.~Caravan, and I.~S. Taschner, ``Revisiting dithiadiaza macrocyclic chelators for copper-64 PET imaging,'' \textit{Dalton Trans.}, 2020, \textbf{49}, 14088--14098. \href{https://doi.org/10.1039/D0DT02787A}{doi:10.1039/D0DT02787A}.
+
+\bibitem{Zhao2020}
+Y.~Zhao, C.~A. Swartz, and M.~Y. Darensbourg, ``Recent advances in the mechanisms of the hydrogen evolution reaction by non-innocent sulfur-coordinating metal complexes,'' \textit{Inorg. Chem. Front.}, 2020, \textbf{7}, 1580--1607. \href{https://doi.org/10.1039/C9QI01113G}{doi:10.1039/C9QI01113G}.
+
+\bibitem{Bannwarth2019}
+C.~Bannwarth, S.~Ehlert, and S.~Grimme, ``GFN2-xTB---An accurate and broadly parametrized self-consistent tight-binding quantum chemical method with multipole electrostatics and density-dependent dispersion contributions,'' \textit{J. Chem. Theory Comput.}, 2019, \textbf{15}, 1652--1671. \href{https://doi.org/10.1021/acs.jctc.8b01176}{doi:10.1021/acs.jctc.8b01176}.
+
+\bibitem{Ehlert2021}
+S.~Ehlert, M.~Stahn, S.~Spicher, and S.~Grimme, ``Robust and efficient implicit solvation model for fast semiempirical methods,'' \textit{J. Chem. Theory Comput.}, 2021, \textbf{17}, 4250--4261. \href{https://doi.org/10.1021/acs.jctc.1c00471}{doi:10.1021/acs.jctc.1c00471}.
+
+\bibitem{Weigend2005}
+F.~Weigend and R.~Ahlrichs, ``Balanced basis sets of split valence, triple zeta valence and quadruple zeta valence quality for H to Rn: Design and assessment of accuracy,'' \textit{Phys. Chem. Chem. Phys.}, 2005, \textbf{7}, 3297--3305. \href{https://doi.org/10.1039/B508541A}{doi:10.1039/B508541A}.
+
+\bibitem{Sun2020}
+Q.~Sun et al., ``Recent developments in the PySCF program package,'' \textit{J. Chem. Phys.}, 2020, \textbf{153}, 024109. \href{https://doi.org/10.1063/5.0006074}{doi:10.1063/5.0006074}.
+
+\bibitem{Li2025}
+R.~Li, Q.~Sun, X.~Zhang, and G.~K.-L. Chan, ``Introducing GPU acceleration into the Python-based simulations of chemistry framework,'' \textit{J. Phys. Chem. A}, 2025, \textbf{129}, 1459--1468. \href{https://arxiv.org/abs/2407.09700}{arXiv:2407.09700}.
+
+\bibitem{Wu2024}
+X.~Wu et al., ``Enhancing GPU-acceleration in the Python-based simulations of chemistry framework,'' \textit{arXiv preprint}, 2024. \href{https://arxiv.org/abs/2404.09452}{arXiv:2404.09452}.
+
+\end{thebibliography}
+
+% ==================== LICENSING & PRIOR ART NOTICE ====================
+\vspace{14pt}
+\hrule height 0.4pt
+\vspace{6pt}
+{\footnotesize
+\sloppy\noindent\textbf{Licensing and Defensive Prior Art Notice.} This manuscript (Concept DOI \href{https://doi.org/10.5281/zenodo.24635752}{10.5281/zenodo.24635752}), together with all accompanying computational workflows, notebooks, molecular coordinates, and data tables in the associated Zenodo archival package, is released under the \textbf{PolyForm Noncommercial License 1.0.0} (\url{https://polyformproject.org/licenses/noncommercial/1.0.0}). Noncommercial academic research, replication, and experimental verification are expressly permitted; commercial exploitation, proprietary catalyst manufacturing, or industrial integration requires written authorization from the author (\href{mailto:lctrnc1@gmail.com}{lctrnc1@gmail.com}). This publication formally establishes defensive prior art for the repurposing of $N,N'$-bis(carboxymethyl)-1,8-diaza-4,11-dithiacyclotetradecane ($\mathrm{NSNS2A}$) and its structural dithiadiaza analogs as iron-based molecular electrocatalysts for hydrogen evolution. \textcopyright\ 2026 Andrés Sebastián Pirolo (ORCID: 0009-0004-3899-1222).
+}
+
+\end{document}
